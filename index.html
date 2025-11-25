@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Dokumen Digital - SMK</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    
+    <style>
+        /* --- STYLE CSS --- */
+        :root {
+            --primary: #2563EB; --primary-dark: #1E40AF;
+            --bg: #F1F5F9; --surface: #FFFFFF;
+            --text: #1E293B; --muted: #64748B;
+            --danger: #EF4444; --success: #10B981;
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Navbar */
+        .navbar {
+            background: var(--primary); color: white; padding: 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .brand { font-weight: 700; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+        
+        /* Layout */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; width: 100%; flex: 1; }
+        
+        /* Stats Cards */
+        .stats-grid { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 15px; margin-bottom: 25px; 
+        }
+        .card { 
+            background: var(--surface); padding: 1.5rem; border-radius: var(--radius); 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center;
+        }
+        .stat-num { font-size: 2rem; font-weight: 700; color: var(--primary); }
+        .stat-label { color: var(--muted); font-size: 0.9rem; }
+
+        /* Controls */
+        .controls { 
+            display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; 
+        }
+        .search-box { 
+            flex: 1; padding: 10px 15px; border-radius: 8px; border: 1px solid #CBD5E1; 
+            min-width: 200px;
+        }
+        
+        /* Buttons */
+        .btn { 
+            padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; 
+            display: inline-flex; align-items: center; gap: 5px; transition: 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: #FEE2E2; color: var(--danger); }
+        .btn-outline { border: 1px solid #CBD5E1; background: white; }
+
+        /* Table (Desktop) */
+        .table-container { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #F8FAFC; text-align: left; padding: 1rem; color: var(--muted); font-size: 0.85rem; }
+        td { padding: 1rem; border-bottom: 1px solid #F1F5F9; }
+        
+        /* Mobile List */
+        .mobile-list { display: none; flex-direction: column; gap: 15px; }
+        .mobile-card { 
+            background: white; padding: 15px; border-radius: 12px; 
+            border: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 10px;
+        }
+        
+        /* Badges */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .bg-blue { background: #DBEAFE; color: #1E40AF; }
+        .bg-yel { background: #FEF3C7; color: #92400E; }
+
+        /* Modal */
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(2px);
+            display: none; justify-content: center; align-items: center; z-index: 100; 
+        }
+        .modal-box { 
+            background: white; padding: 2rem; border-radius: 16px; width: 90%; max-width: 450px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); animation: popUp 0.3s;
+        }
+        .modal-full { max-width: 90%; height: 90vh; display: flex; flex-direction: column; }
+        
+        @keyframes popUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        /* Utilities */
+        .hidden { display: none !important; }
+        .form-group { margin-bottom: 1rem; }
+        .form-input { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; margin-top: 5px; }
+        
+        /* Notification */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; 
+            background: #333; color: white; border-radius: 8px; transform: translateY(100px); transition: 0.3s;
+        }
+
+        /* Responsive Logic */
+        @media (max-width: 768px) {
+            table { display: none; }
+            .mobile-list { display: flex; }
+            .controls { flex-direction: column; }
+            .search-box { width: 100%; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="brand">
+            <span class="material-icons-round">folder_shared</span> SIM ADMIN SMK
+        </div>
+        <div>
+            <button id="loginBtn" class="btn btn-outline" style="border:none; color:white; background:rgba(255,255,255,0.2);" onclick="openModal('loginModal')">
+                Login Admin
+            </button>
+            <button id="logoutBtn" class="btn btn-danger hidden" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="card">
+                <div class="stat-num" id="totalDocs">0</div>
+                <div class="stat-label">Total Dokumen</div>
+            </div>
+            <div class="card">
+                <div class="stat-num" id="totalCats">0</div>
+                <div class="stat-label">Kategori</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="searchInput" class="search-box" placeholder="Cari Judul atau Kategori..." oninput="filterDocs()">
+            <button class="btn btn-primary admin-only hidden" onclick="openModal('uploadModal')">
+                <span class="material-icons-round">upload</span> Upload Dokumen
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table id="desktopTable">
+                <thead>
+                    <tr>
+                        <th>Judul & Deskripsi</th>
+                        <th>Kategori</th>
+                        <th>Tahun</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="4" style="text-align:center;">Memuat data...</td></tr>
+                </tbody>
+            </table>
+
+            <div class="mobile-list" id="mobileList"></div>
+        </div>
+    </div>
+
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>Login Administrator</h3>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="adminPass" class="form-input" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Masuk</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal('loginModal')" style="margin-top:10px;">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="uploadModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>Upload Dokumen Baru</h3>
+            <form onsubmit="handleUpload(event)">
+                <div class="form-group">
+                    <label>Judul</label><input type="text" id="upTitle" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Deskripsi</label><input type="text" id="upDesc" class="form-input">
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>Kategori</label>
+                        <select id="upCat" class="form-input">
+                            <option>Kurikulum</option><option>Administrasi</option><option>Kesiswaan</option><option>Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label>Tahun</label><input type="number" id="upYear" class="form-input" value="2024">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>File (PDF/Word)</label><input type="file" id="upFile" class="form-input" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Upload</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal('uploadModal')" style="margin-top:10px;">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="previewModal" class="modal-overlay">
+        <div class="modal-box modal-full">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <h3 id="previewTitle">Preview</h3>
+                <button onclick="closeModal('previewModal')" style="border:none; background:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <iframe id="previewFrame" style="width:100%; flex:1; border:none; background:#eee;" src=""></iframe>
+            <div style="margin-top:10px; text-align:right;">
+                <a id="btnDownload" href="#" target="_blank" class="btn btn-primary">Download / Cetak</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <script>
+        // --- KONFIGURASI PENTING ---
+        // Ganti URL di bawah ini dengan URL Web App Anda (yang berakhiran /exec)
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyw9woRh7uf_-083TIxslGV1pXmp35nWmW1iPObQZOEhqYaebhfBZ5pLw308WVH8MdDfw/exec'; 
+
+        // State Global
+        let allDocs = [];
+        let isAdmin = false;
+        let currentPass = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchDocuments();
+            checkSession();
+        });
+
+        // --- FUNGSI KOMUNIKASI SERVER ---
+
+        async function fetchDocuments() {
+            showToast('Mengambil data...', '');
+            try {
+                const res = await fetch(`${SCRIPT_URL}?action=getDocuments`);
+                const data = await res.json();
+                allDocs = data;
+                renderUI(allDocs);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('tableBody').innerHTML = '<tr><td colspan="4" style="text-align:center; color:red">Gagal koneksi ke server. Periksa URL.</td></tr>';
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const pass = document.getElementById('adminPass').value;
+            showToast('Memeriksa password...', '');
+
+            // Menggunakan method POST dengan text/plain agar tidak diblokir browser
+            postData({ action: 'login', password: pass }, (res) => {
+                if (res.success) {
+                    isAdmin = true;
+                    currentPass = pass;
+                    localStorage.setItem('adminPass', pass);
+                    updateAdminUI();
+                    closeModal('loginModal');
+                    showToast('Login Berhasil!', 'success');
+                    renderUI(allDocs);
+                } else {
+                    showToast('Password Salah!', 'error');
+                }
+            });
+        }
+
+        async function handleUpload(e) {
+            e.preventDefault();
+            const file = document.getElementById('upFile').files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { alert("File maksimal 5MB"); return; }
+
+            showToast('Sedang mengupload (Jangan tutup tab)...', '');
+            
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = function() {
+                const base64 = reader.result.split(',')[1];
+                const payload = {
+                    action: 'upload',
+                    password: currentPass,
+                    fileData: base64,
+                    fileName: file.name,
+                    fileType: file.type,
+                    metadata: {
+                        title: document.getElementById('upTitle').value,
+                        description: document.getElementById('upDesc').value,
+                        category: document.getElementById('upCat').value,
+                        year: document.getElementById('upYear').value
+                    }
+                };
+
+                postData(payload, (res) => {
+                    if (res.success) {
+                        showToast('Dokumen tersimpan!', 'success');
+                        closeModal('uploadModal');
+                        e.target.reset();
+                        fetchDocuments();
+                    } else {
+                        showToast('Gagal: ' + res.error, 'error');
+                    }
+                });
+            };
+        }
+
+        function deleteDoc(id, url) {
+            if(!confirm('Hapus dokumen ini?')) return;
+            showToast('Menghapus...', '');
+            postData({ action: 'delete', id: id, fileUrl: url, password: currentPass }, (res) => {
+                if(res.success) {
+                    showToast('Terhapus', 'success');
+                    fetchDocuments();
+                } else {
+                    showToast('Gagal hapus', 'error');
+                }
+            });
+        }
+
+        // Fungsi Helper untuk POST data aman
+        async function postData(data, callback) {
+            try {
+                const res = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    redirect: "follow",
+                    headers: { "Content-Type": "text/plain" }, // KUNCI ANTI BLOKIR
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                callback(result);
+            } catch (err) {
+                console.error(err);
+                showToast('Error koneksi internet', 'error');
+            }
+        }
+
+        // --- UI & RENDER ---
+
+        function renderUI(docs) {
+            // Update Stats
+            document.getElementById('totalDocs').textContent = docs.length;
+            document.getElementById('totalCats').textContent = [...new Set(docs.map(d=>d.category))].length;
+
+            const tbody = document.getElementById('tableBody');
+            const mobileList = document.getElementById('mobileList');
+            tbody.innerHTML = '';
+            mobileList.innerHTML = '';
+
+            if(docs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px;">Belum ada data</td></tr>`;
+                mobileList.innerHTML = `<div style="text-align:center; padding:20px; color:#888;">Belum ada data</div>`;
+                return;
+            }
+
+            docs.forEach(doc => {
+                const fileId = getFileId(doc.fileUrl);
+                
+                // 1. Desktop Row
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div style="font-weight:600;">${doc.title}</div>
+                        <div style="font-size:0.8rem; color:#666;">${doc.description}</div>
+                    </td>
+                    <td><span class="badge bg-blue">${doc.category}</span></td>
+                    <td><span class="badge bg-yel">${doc.year}</span></td>
+                    <td>
+                        <button class="btn btn-outline" onclick="openPreview('${doc.title}', '${fileId}')" title="Preview"><span class="material-icons-round">visibility</span></button>
+                        ${isAdmin ? `<button class="btn btn-danger" onclick="deleteDoc('${doc.id}', '${doc.fileUrl}')" title="Hapus"><span class="material-icons-round">delete</span></button>` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                // 2. Mobile Card
+                const card = document.createElement('div');
+                card.className = 'mobile-card';
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between;">
+                        <span class="badge bg-blue">${doc.category}</span>
+                        <span class="badge bg-yel">${doc.year}</span>
+                    </div>
+                    <div style="font-weight:600; font-size:1.1rem;">${doc.title}</div>
+                    <div style="color:#666; font-size:0.9rem;">${doc.description}</div>
+                    <div style="display:flex; gap:10px; margin-top:10px;">
+                        <button class="btn btn-primary" style="flex:1" onclick="openPreview('${doc.title}', '${fileId}')">Lihat</button>
+                        ${isAdmin ? `<button class="btn btn-danger" onclick="deleteDoc('${doc.id}', '${doc.fileUrl}')"><span class="material-icons-round">delete</span></button>` : ''}
+                    </div>
+                `;
+                mobileList.appendChild(card);
+            });
+        }
+
+        // --- PREVIEW LOGIC ---
+        function getFileId(url) {
+            const match = url.match(/\/d\/(.+?)\//);
+            return match ? match[1] : url;
+        }
+
+        function openPreview(title, fileId) {
+            document.getElementById('previewTitle').textContent = title;
+            // Link Preview Google Drive
+            document.getElementById('previewFrame').src = `https://drive.google.com/file/d/${fileId}/preview`;
+            // Link Download/Print
+            document.getElementById('btnDownload').href = `https://drive.google.com/file/d/${fileId}/view`;
+            openModal('previewModal');
+        }
+
+        // --- UTILS ---
+        function checkSession() {
+            const pass = localStorage.getItem('adminPass');
+            if(pass) { document.getElementById('adminPass').value = pass; handleLogin({preventDefault:()=>{}}); }
+        }
+        function logout() {
+            isAdmin = false; currentPass = ''; localStorage.removeItem('adminPass');
+            updateAdminUI(); renderUI(allDocs); showToast('Logout berhasil', '');
+        }
+        function updateAdminUI() {
+            document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+            document.getElementById('loginBtn').classList.toggle('hidden', isAdmin);
+            document.getElementById('logoutBtn').classList.toggle('hidden', !isAdmin);
+        }
+        function filterDocs() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allDocs.filter(d => d.title.toLowerCase().includes(q) || d.category.toLowerCase().includes(q));
+            renderUI(filtered);
+        }
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; 
+            t.style.background = type === 'error' ? 'var(--danger)' : '#333';
+            t.style.transform = 'translateY(0)';
+            setTimeout(() => t.style.transform = 'translateY(100px)', 3000);
+        }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        window.onclick = e => { if(e.target.classList.contains('modal-overlay')) e.target.style.display = 'none'; }
+    </script>
+</body>
+</html>
